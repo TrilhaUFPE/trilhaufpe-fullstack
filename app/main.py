@@ -8,7 +8,7 @@ E abra a documentação interativa em http://127.0.0.1:8000/docs
 from datetime import date
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 app = FastAPI(title="Eventos do Trilha")
 
@@ -16,9 +16,9 @@ app = FastAPI(title="Eventos do Trilha")
 class EventInput(BaseModel):
     """O contrato: o que o cliente precisa mandar para criar um evento."""
 
-    title: str
+    title: str = Field(min_length=1)
     date: date
-    capacity: int
+    capacity: int = Field(gt=0)
 
 
 # "Banco" em memória: um dicionário que liga o id ao evento.
@@ -37,15 +37,17 @@ def list_events():
 @app.get("/events/{event_id}")
 def get_event(event_id: int):
     # TODO 1: devolva o evento com esse id.
-    #         Se ele não existir, responda 404 com detail="Evento não encontrado".
-    raise HTTPException(status_code=501, detail="Ainda não implementado")
+    if event_id not in events:
+        raise HTTPException(status_code=404, detail="Evento não encontrado")
+    return events[event_id]
 
 
 @app.post("/events", status_code=201)
 def create_event(event: EventInput):
-    # TODO 2: crie o evento com um id novo, guarde em `events` e devolva o evento criado.
-    # TODO 3: recuse com 422 um título vazio e uma capacidade menor ou igual a zero.
-    #         Dica: isso se resolve no EventInput, com o Field do Pydantic.
+    new_id = max(events.keys(), default=0) + 1
+    new_event = {"id": new_id, **event.model_dump()}
+    events[new_id] = new_event
+    return new_event
     raise HTTPException(status_code=501, detail="Ainda não implementado")
 
 
@@ -53,4 +55,6 @@ def create_event(event: EventInput):
 def delete_event(event_id: int):
     # TODO 4: apague o evento. A resposta 204 não tem corpo.
     #         Se ele não existir, responda 404 com detail="Evento não encontrado".
-    raise HTTPException(status_code=501, detail="Ainda não implementado")
+    if event_id not in events:
+        raise HTTPException(status_code=404, detail="Evento não encontrado")
+    del events[event_id]
